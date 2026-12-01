@@ -29,8 +29,13 @@ export function createStallGuard(
     stalled = true;
     controller.abort();
   };
+  // Until the first byte arrives the wait is shorter: a connection that never
+  // answers should surface in a minute or so, not after the full idle window
+  // times every retry (~15 min of dead air).
+  const first = Math.min(ms, streamFirstByteMs());
+  let started = false;
   const arm = (): ReturnType<typeof setTimeout> => {
-    const t = setTimeout(fire, ms);
+    const t = setTimeout(fire, started ? ms : first);
     // Never let a watchdog timer keep the process alive after a stream ends.
     (t as { unref?: () => void }).unref?.();
     return t;
@@ -44,6 +49,7 @@ export function createStallGuard(
   return {
     signal: controller.signal,
     reset() {
+      started = true;
       clearTimeout(timer);
       if (!controller.signal.aborted) timer = arm();
     },
@@ -59,6 +65,12 @@ export function streamStallMs(): number {
   const raw = Number(process.env.ARES_STREAM_STALL_MS);
   if (Number.isFinite(raw) && raw >= 5_000) return Math.floor(raw);
   return 180_000;
+}
+
+export function streamFirstByteMs(): number {
+  const raw = Number(process.env.ARES_STREAM_FIRST_BYTE_MS);
+  if (Number.isFinite(raw) && raw >= 5_000) return Math.floor(raw);
+  return 90_000;
 }
 
 export function stallErrorEvent(): StreamEvent {

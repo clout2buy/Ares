@@ -333,3 +333,10 @@
 .roomHeadPending { display: inline-flex; align-items: center; gap: 4px; margin-left: 6px; padding: 3px 7px; border-radius: 999px; font: 600 10.5px/1 var(--mono); color: var(--muted); border: 1px dashed var(--line-strong, var(--line)); }
 .roomGuestRow { align-items: center; flex-wrap: wrap; }
 .roomGuestRow strong { flex: 1; }
+.roomBubbleTheirs { white-space: normal; }
+.roomMd p { margin: 0 0 6px; }
+.roomMd > :last-child { margin-bottom: 0; }
+.roomMd ul, .roomMd ol { margin: 4px 0 6px; padding-left: 20px; }
+.roomMd li { margin: 2px 0; }
+.roomMd h3, .roomMd h4, .roomMd h5 { margin: 8px 0 3px; font-size: 15px; }
+.roomMd code { font-family: var(--mono); font-size: 13px; background: rgba(127,127,127,.15); border-radius: 4px; padding: 0 4px; }

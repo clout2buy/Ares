@@ -13,6 +13,7 @@
 import { useEffect, useMemo, useRef, useState, type ReactNode } from "react";
 import { AgentAvatar, AgentBuddy, type AgentVm } from "./agents";
 import "./rooms.css";
+import { renderMarkdown } from "./lib/markdown";
 
 export interface RoomMemberVm {
   kind: "agent" | "person";
@@ -254,14 +255,26 @@ function inlineMentions(text: string, members: RoomMemberVm[]): ReactNode {
 
 /** A long message shows its first lines and folds the rest behind "Show more"
  *  — one chatty agent can't fill the screen. */
+function mdMentions(text: string, members: RoomMemberVm[]): string {
+  const html = renderMarkdown(text);
+  const names = members.map((m) => m.name).sort((a, b) => b.length - a.length);
+  if (names.length === 0) return html;
+  const re = new RegExp(`(@(?:${names.map((n) => n.replace(/[.*+?^${}()|[\]\\]/g, "\\$&")).join("|")}|everyone|all|here))(?![\\w-])`, "gi");
+  // only touch text between tags, never a tag's attributes
+  return html.split(/(<[^>]+>)/).map((part, i) => (i % 2 ? part : part.replace(re, '<b class="roomMention">$1</b>'))).join("");
+}
+
 function Folded({ text, members }: { text: string; members: RoomMemberVm[] }) {
   const [open, setOpen] = useState(false);
   const LIMIT = 320;
-  if (text.length <= LIMIT + 60 || open) {
-    return <>{inlineMentions(text, members)}{open ? <button className="roomMore" onClick={() => setOpen(false)}>Show less</button> : null}</>;
-  }
-  const cut = text.slice(0, LIMIT).replace(/\s+\S*$/, "");
-  return <>{inlineMentions(cut, members)}… <button className="roomMore" onClick={() => setOpen(true)}>Show more</button></>;
+  const full = text.length <= LIMIT + 60 || open;
+  const shown = full ? text : text.slice(0, LIMIT).replace(/\s+\S*$/, "") + "…";
+  return (
+    <>
+      <div className="roomMd" dangerouslySetInnerHTML={{ __html: mdMentions(shown, members) }} />
+      {!full ? <button className="roomMore" onClick={() => setOpen(true)}>Show more</button> : open ? <button className="roomMore" onClick={() => setOpen(false)}>Show less</button> : null}
+    </>
+  );
 }
 
 export function RoomView({
@@ -648,7 +661,12 @@ export function RoomView({
 
 function NotesEditor({ value, onSave }: { value: string; onSave: (v: string) => void }) {
   const [draft, setDraft] = useState(value);
-  useEffect(() => setDraft(value), [value]);
+  const [base, setBase] = useState(value);
+  // Follow outside changes only while the owner has nothing unsaved.
+  useEffect(() => {
+    setDraft((d) => (d === base ? value : d));
+    setBase(value);
+  }, [value]); // eslint-disable-line react-hooks/exhaustive-deps
   return (
     <div className="roomNotes">
       <textarea value={draft} rows={12} placeholder="Nothing agreed yet." onChange={(e) => setDraft(e.target.value)} />

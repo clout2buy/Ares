@@ -5575,6 +5575,7 @@ function App() {
       )}
 
       <SurfacesContext.Provider value={surfacesApi}><AnchoredSurfaces /><FreeSurfaces /></SurfacesContext.Provider>
+      {genui ? <i className="genuiEdge" aria-hidden="true" /> : null}
       {genuiFx ? <GenuiFx phase={genuiFx} /> : null}
       {slot("side.left")}
       {slot("side.right")}

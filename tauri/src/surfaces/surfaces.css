@@ -158,7 +158,11 @@ html body .ares.ares.ares.ares.ares[data-side-right="1"] { padding-right: 336px 
 /* GenUI: while on, a slow living edge around the whole window */
 @property --genui-turn { syntax: "<angle>"; inherits: false; initial-value: 0deg; }
 @keyframes genuiEdge { to { --genui-turn: 360deg; } }
-.ares[data-genui="1"]::after { content: ""; position: fixed; inset: 0; z-index: 90; pointer-events: none; padding: 2px; border-radius: var(--win-radius, 12px); background: conic-gradient(from var(--genui-turn), var(--ember), var(--accent), #b26bff, var(--ember)); -webkit-mask: linear-gradient(#000 0 0) content-box, linear-gradient(#000 0 0); -webkit-mask-composite: xor; mask-composite: exclude; animation: genuiEdge 9s linear infinite; }
+@keyframes genuiEdgeHue { to { filter: hue-rotate(360deg); } }
+/* no registered-property animation (old WebView2): drift the hue instead of the angle */
+/* its own element: .ares::after belongs to the flame/theme effects, which hide or freeze it */
+:root[data-no-css-prop] .genuiEdge { animation-name: genuiEdgeHue; }
+.genuiEdge { display: block; position: fixed; inset: 0; z-index: 90; pointer-events: none; padding: 2px; border-radius: var(--win-radius, 12px); background: conic-gradient(from var(--genui-turn), var(--ember), var(--accent), #b26bff, var(--ember)); -webkit-mask: linear-gradient(#000 0 0) content-box, linear-gradient(#000 0 0); -webkit-mask-composite: xor; mask-composite: exclude; animation: genuiEdge 9s linear infinite; }
 
 /* GenUI: the arrival, one sweep across the whole app */
 @keyframes genuiSettle { 0% { transform: scale(1); } 28% { transform: scale(.972); } 100% { transform: scale(1); } }
@@ -181,9 +185,16 @@ html body .ares.ares.ares.ares.ares[data-side-right="1"] { padding-right: 336px 
 .genuiIdeas button { padding: 6px 12px; border: 1px solid var(--line); border-radius: 999px; background: transparent; color: var(--text); font: inherit; font-size: 12.5px; cursor: pointer; }
 .genuiIdeas button:hover { border-color: var(--ember); }
 @media (prefers-reduced-motion: reduce) {
-  .ares[data-genui="1"]::after, .genuiRing, .ares[data-genui-fx="on"] > .stage, .genuiCard, .navMenu { animation: none; }
-  .genuiWord { animation-name: none; }
+  /* the edge is a slow colour drift, not a flash: keep it, just calmer, so GenUI still reads as live */
+  .genuiEdge { animation-duration: 40s; }
+  /* the arrival still happens, as a plain fade instead of a sweep */
+  .ares[data-genui-fx="on"] > .stage, .navMenu { animation: none; }
+  .genuiRing { display: none; }
+  .genuiWord { animation-name: genuiFade; }
+  .genuiCard { animation: genuiCardIn .3s ease .4s both; }
 }
+@keyframes genuiFade { 0%, 100% { opacity: 0; } 25%, 75% { opacity: 1; } }
+@keyframes genuiCardIn { from { opacity: 0; } to { opacity: 1; } }
 
 /* free surfaces: wherever and however they asked to be */
 .freeSurface { position: fixed; z-index: 110; animation: surfaceArrive .28s cubic-bezier(.2, .8, .2, 1) both; }

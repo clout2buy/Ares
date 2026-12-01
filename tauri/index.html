@@ -18,6 +18,10 @@
       Inert without the query param — production and the packaged app never hit it.
     -->
     <script>
+      // Old WebView2 can't animate @property angles: flag it so CSS spinners fall back.
+      if (!(window.CSS && CSS.registerProperty)) document.documentElement.setAttribute("data-no-css-prop", "");
+    </script>
+    <script>
       (function () {
         var m = /[?&]bridge=(\d+)/.exec(location.search);
         if (!m) return;

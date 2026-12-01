@@ -841,7 +841,10 @@ canvas.bubbleImage { cursor: zoom-in; }
 @media (prefers-reduced-motion: reduce) {
   .turn.assistant[data-streaming="1"] .prose::after { animation: none; }
 }
-.prose { line-height: 1.62; white-space: pre-wrap; }
+.prose { line-height: 1.62; }
+.prose p { margin: 0 0 10px; }
+.prose > div > :last-child { margin-bottom: 0; }
+.prose ol { margin: 4px 0; padding-left: 24px; }
 .prose code { font-family: var(--mono); font-size: 12.5px; background: rgba(var(--accent-rgb), 0.1); border: 1px solid var(--line); border-radius: 5px; padding: 1px 6px; }
 .prose h3, .prose h4, .prose h5 { margin: 10px 0 2px; color: var(--bronze-hi); font-size: 14px; letter-spacing: 0.02em; }
 .prose ul { margin: 4px 0; padding-left: 22px; white-space: normal; }

@@ -118,7 +118,8 @@ export class MemoryRouter<N = unknown> {
     if (channel === "turn" && policy.dedupe.kind === "near" && !opts.policy?.dedupe) {
       policy.dedupe = { ...policy.dedupe, threshold: turnSimilarityThreshold() };
     }
-    const guard = buildDedupeGuard(policy.dedupe, this.store.all());
+    // No dedupe rule → no need to scan the whole store.
+    const guard = buildDedupeGuard(policy.dedupe, policy.dedupe.kind === "none" ? [] : this.store.all());
     const accepted: RoutedWrite[] = [];
     const skipped: RouteReport<N>["skipped"] = [];
     const collapsed = new Set<string>();

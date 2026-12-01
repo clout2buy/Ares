@@ -10,6 +10,7 @@
 // itself and *wants* to close them.
 
 import type { MemoryStore } from "../memory/store.js";
+import { MemoryRouter } from "../memory/router.js";
 import type { Deliberation, Intention, RecalledMemory, Thought, ThoughtKind } from "./types.js";
 
 export interface ReasonOption {
@@ -95,11 +96,11 @@ export async function consider(situation: string, deps: ConsiderDeps): Promise<D
   // caller opts in. Advisory cognition (commitDecision !== true) must not write
   // "Decided to…" memories for choices the model may never act on.
   if (deps.memory && deps.commitDecision) {
-    await deps.memory.add({
+    await new MemoryRouter(deps.memory).write("manual", [{
       kind: "episodic",
       content: `Decided to ${bestAction} when considering "${compactSituation}"`,
       at: now(),
-    });
+    }]);
   }
 
   return { thoughts, intention };

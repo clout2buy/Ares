@@ -7,13 +7,16 @@ import { escapeHtml } from "./format";
 export const IMG_URL_SRC = String.raw`https?:[^\s<>"')]+\.(?:png|jpe?g|webp|gif|avif)(?:\?[^\s<>"')]*)?`;
 
 export function inlineMd(s: string): string {
+  // Code spans are pulled out first so bold/italic/link rules never run inside them.
+  const codes: string[] = [];
   return s
-    .replace(/`([^`\n]+)`/g, "<code>$1</code>")
+    .replace(/`([^`\n]+)`/g, (_, c: string) => `\u0000${codes.push(c) - 1}\u0000`)
     .replace(/\*\*([^*\n]+)\*\*/g, "<strong>$1</strong>")
     .replace(/(^|[\s(])\*([^*\n]+)\*(?=[\s).,;:!?]|$)/g, "$1<em>$2</em>")
     .replace(/!\[([^\]\n]*)\]\((https?:[^)\s]+)\)/g, '<span class="imgWrap"><img src="$2" alt="$1" loading="lazy" /><em>$1</em></span>')
     .replace(/\[([^\]\n]+)\]\((https?:[^)\s]+)\)/g, '<a href="$2" target="_blank" rel="noreferrer">$1</a>')
-    .replace(new RegExp(`(^|\\s)(${IMG_URL_SRC})`, "gi"), '$1<span class="imgWrap"><img src="$2" loading="lazy" /></span>');
+    .replace(new RegExp(`(^|\\s)(${IMG_URL_SRC})`, "gi"), '$1<span class="imgWrap"><img src="$2" loading="lazy" /></span>')
+    .replace(/\u0000(\d+)\u0000/g, (_, i: string) => `<code>${codes[Number(i)]}</code>`);
 }
 
 /** Render a markdown table block (rows already split, header + separator + body). */
@@ -44,11 +47,17 @@ export function renderTable(rows: string[]): string {
 export function renderMarkdown(text: string): string {
   const lines = escapeHtml(text).split("\n");
   let html = "";
-  let listOpen = false;
+  let listOpen: "" | "ul" | "ol" = "";
+  let para: string[] = [];
+  const flushPara = () => {
+    if (para.length) html += `<p>${para.join("<br />")}</p>`;
+    para = [];
+  };
   const closeList = () => {
+    flushPara();
     if (listOpen) {
-      html += "</ul>";
-      listOpen = false;
+      html += `</${listOpen}>`;
+      listOpen = "";
     }
   };
   for (let i = 0; i < lines.length; i++) {
@@ -72,21 +81,33 @@ export function renderMarkdown(text: string): string {
       continue;
     }
     const h = raw.match(/^(#{1,4})\s+(.*)$/);
-    const li = raw.match(/^\s*[-*]\s+(.*)$/);
-    if (li) {
-      if (!listOpen) {
-        html += "<ul>";
-        listOpen = true;
+    const li = raw.match(/^\s*[-*+]\s+(.*)$/);
+    const oli = raw.match(/^\s*\d+[.)]\s+(.*)$/);
+    if (li || oli) {
+      flushPara();
+      const kind = li ? "ul" : "ol";
+      if (listOpen !== kind) {
+        closeList();
+        html += `<${kind}>`;
+        listOpen = kind;
       }
-      html += `<li>${inlineMd(li[1])}</li>`;
+      html += `<li>${inlineMd((li ?? oli)![1])}</li>`;
       continue;
     }
-    closeList();
+    if (listOpen && raw.trim() && /^\s{2,}/.test(raw)) {
+      // indented continuation of the previous list item
+      html = html.replace(/<\/li>$/, ` ${inlineMd(raw.trim())}</li>`);
+      continue;
+    }
     if (h) {
+      closeList();
       const level = Math.min(h[1].length + 2, 5);
       html += `<h${level}>${inlineMd(h[2])}</h${level}>`;
+    } else if (!raw.trim()) {
+      closeList();
     } else {
-      html += inlineMd(raw) + "\n";
+      if (listOpen) closeList();
+      para.push(inlineMd(raw));
     }
   }
   closeList();

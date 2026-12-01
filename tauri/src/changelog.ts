@@ -40,6 +40,18 @@ export interface ChangelogEntry {
 // from the "earlier updates" strip.
 export const CHANGELOG: ChangelogEntry[] = [
   {
+    version: "0.69.5",
+    date: "November 2026",
+    title: "Chats you can actually read",
+    tagline: "Replies in chats and rooms now come out as proper paragraphs, lists and headings, and GenUI's glow works for everyone.",
+    highlights: [
+      { icon: "📝", title: "Readable replies", blurb: "Paragraphs, numbered and bulleted lists, headings and code show up properly in every chat and room instead of one wall of text.", tag: "Polished" },
+      { icon: "✨", title: "GenUI glow fixed", blurb: "The living edge around the window shows up again — including while an agent is working, on older systems, and calmly when you've turned animations down.", tag: "Fixed" },
+      { icon: "🗒️", title: "Room notes keep your typing", blurb: "If an agent updates the room notes while you're editing, your unsaved words stay put.", tag: "Fixed" },
+      { icon: "⚡", title: "Faster when a connection hangs", blurb: "A model that never answers is noticed in about a minute and a half instead of several, so a stuck turn retries sooner.", tag: "Faster" },
+    ],
+  },
+  {
     version: "0.69.4",
     date: "November 2026",
     title: "One chat can't leak into another",
